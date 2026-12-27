@@ -1,0 +1,12 @@
+config.tcl
+work/
+out/
+reports/
+*.log
+*.db
+*.lib
+*.ndm
+*.gds
+*.spef
+!tests/t.lib
+__pycache__/

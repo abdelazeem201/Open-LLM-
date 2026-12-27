@@ -1,0 +1,6 @@
+path,slack,instance
+0,-0.05,U0a
+0,-0.05,U0b
+0,-0.05,q_reg[0]
+1,0.2,U1a
+1,0.2,U1b

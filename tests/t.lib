@@ -1,0 +1,5 @@
+library(t) {
+ cell(NAND2) { area : 1.0; pin(A){direction:input;} pin(B){direction:input;} pin(Y){direction:output; function:"!(A&B)";} }
+ cell(INV)   { area : 0.5; pin(A){direction:input;} pin(Y){direction:output; function:"!A";} }
+ cell(DFF)   { area : 3.0; ff(IQ,IQN){next_state:"D"; clocked_on:"CK";} pin(D){direction:input;} pin(CK){direction:input;} pin(Q){direction:output; function:"IQ";} }
+}

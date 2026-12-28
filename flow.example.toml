@@ -1,5 +1,5 @@
 # Copy to flow.toml. Tool settings (libraries, tech files) live in example/scripts/config.tcl.
-design      = "mac_lanes"
+design      = "mac_lanes"     # folder under example/designs; -d overrides
 liberty     = ["/path/to/stdcell_ss.lib"]
 slack_limit = 0.05
 

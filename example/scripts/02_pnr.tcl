@@ -1,12 +1,12 @@
 # icc2_shell -f scripts/02_pnr.tcl
 source scripts/config.tcl
-file mkdir out reports
-set netlist out/$DESIGN.syn.v
+source scripts/common.tcl
+set netlist $OUT/$DESIGN.syn.v
 if {[info exists env(PNR_NETLIST)]} { set netlist $env(PNR_NETLIST) }
 if {[info exists env(EXTRA_NDM)]} { set NDM_LIBS [concat $NDM_LIBS $env(EXTRA_NDM)] }
 if {[info exists env(EXTRA_GDS)]} { set GDS_FILES [concat $GDS_FILES $env(EXTRA_GDS)] }
-file delete -force work/$DESIGN.dlib
-create_lib work/$DESIGN.dlib -technology $TECH_FILE -ref_libs $NDM_LIBS
+file delete -force $WORK/$DESIGN.dlib
+create_lib $WORK/$DESIGN.dlib -technology $TECH_FILE -ref_libs $NDM_LIBS
 read_verilog -top $DESIGN $netlist
 link_block
 
@@ -16,7 +16,7 @@ create_mode func
 create_corner slow
 create_scenario -name func_slow -mode func -corner slow
 set_parasitic_parameters -early_spec tlu -late_spec tlu
-read_sdc out/$DESIGN.syn.sdc
+read_sdc $OUT/$DESIGN.syn.sdc
 
 foreach l $H_LAYERS { set_attribute [get_layers $l] routing_direction horizontal }
 foreach l $V_LAYERS { set_attribute [get_layers $l] routing_direction vertical }
@@ -50,12 +50,12 @@ create_stdcell_fillers -lib_cells [get_lib_cells $FILLERS]
 connect_pg_net -automatic
 save_block -as routed
 
-check_routes > reports/check_routes.rpt
-check_lvs    > reports/check_lvs.rpt
-report_qor   > reports/pnr_qor.rpt
-report_power > reports/pnr_power.rpt
-write_verilog out/$DESIGN.routed.v
+check_routes > $RPT/check_routes.rpt
+check_lvs    > $RPT/check_lvs.rpt
+report_qor   > $RPT/pnr_qor.rpt
+report_power > $RPT/pnr_power.rpt
+write_verilog $OUT/$DESIGN.routed.v
 write_gds -hierarchy all -long_names -layer_map $GDS_MAP \
-    -merge_files $GDS_FILES out/$DESIGN.gds
+    -merge_files $GDS_FILES $OUT/$DESIGN.gds
 save_lib
 exit

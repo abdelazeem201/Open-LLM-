@@ -1,5 +1,5 @@
 # Copy to config.tcl and point every variable at YOUR PDK. Do not commit config.tcl.
-set DESIGN     mac_lanes
+set DESIGN     mac_lanes                                    ;# used when running a script by hand
 set PDK        /path/to/pdk
 set DB_FILES   [list $PDK/lib/stdcell_ss.db]                ;# logic libraries
 set NDM_LIBS   [list $PDK/ndm/stdcell.ndm]                  ;# ICC II reference libs

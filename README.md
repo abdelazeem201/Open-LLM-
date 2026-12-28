@@ -7,7 +7,34 @@ Includes an example RTL-to-GDS flow for Synopsys tools.
 
 - The miner passes its unit tests on toy netlists.
 - **The Synopsys scripts and example RTL have not been run.** Treat them as a starting template.
-- It does not yet design, characterize or insert custom cells.
+- It generates transistor netlists and inserts cells logically. It does not draw layout or characterize.
+
+## Full flow (AION-style, for Synopsys tools)
+
+The architecture follows [AION](https://github.com/esl-epfl/aion_framework) (EPFL), which targets open-source tools.
+This is separate code, and it covers only AION's pattern-driven path.
+
+```bash
+cp flow.example.toml flow.toml                  # and example/scripts/config.tcl, see Setup
+python3 -m openllm synth -c flow.toml           # then each step below, in order
+```
+
+| Step | What it does | State |
+|---|---|---|
+| `synth`, `sta_pre` | Design Compiler, then PrimeTime critical paths | script, not run |
+| `mine` | rank repeated clusters | tested on toy netlists |
+| `cells` | static CMOS netlist per cluster, switch-level proof, optional LLM shrink, HSPICE deck | proof tested; deck not run |
+| `rewrite` | substitute merged cells | tested on toy netlists |
+| `lec` | Formality: RTL vs merged netlist | script, not run |
+| `layout`, `characterize` | **your commands** (`[hooks]`): layout, DRC/LVS, extraction, Liberty/db/NDM | not provided |
+| `pnr`, `extract`, `sta_post`, `formal_final` | IC Compiler II, StarRC, PrimeTime, Formality | script, not run |
+
+Missing compared with AION: automatic layout drawing, characterization, function-driven library extension,
+and an automatic baseline comparison. Run `python3 -m openllm list` to see the steps. Needs Python 3.11 or newer.
+
+The LLM is optional. `llm_command` is any command that reads a prompt and prints MOSFET lines;
+its answer is kept only if it passes the proof and uses fewer transistors.
+It receives the cell function and netlist, not your library files.
 
 ## Layout
 

@@ -140,7 +140,7 @@ def expression(root, cone, insts, lib, driver):
             d = driver.get(net)
             sub[pin] = "(%s)" % walk(d) if d in cone else "i%d" % leaves.setdefault(net, len(leaves))
         return re.sub(r"[A-Za-z_]\w*", lambda m: sub.get(m.group(0), m.group(0)), func)
-    return walk(root)
+    return walk(root), list(leaves)
 
 def read_paths(path):
     crit = {}
@@ -190,7 +190,9 @@ def main():
         root, cone, n_in = keep[0]
         area = sum(lib[insts[g]["cell"]]["area"] for g in cone)
         results.append({"signature": key, "gates": len(cone), "inputs": n_in,
-                        "function": expression(root, cone, insts, lib, driver),
+                        "function": expression(root, cone, insts, lib, driver)[0],
+                        "copies": [{"instances": sorted(c), "output": out_net(r, insts, lib),
+                                    "inputs": expression(r, c, insts, lib, driver)[1]} for r, c, _ in keep],
                         "count": len(keep), "critical_count": n_crit, "area_each": round(area, 4),
                         "total_area": round(area * len(keep), 4),
                         "instances": [sorted(o[1]) for o in keep]})

@@ -102,9 +102,24 @@ Run every command from the repository root: `python3 -m ppaforge <step> [-d desi
 | `picorv32` | small RISC-V core | [YosysHQ/picorv32](https://github.com/YosysHQ/picorv32) | ISC |
 | `sha256` | SHA-224/256 core | [secworks/sha256](https://github.com/secworks/sha256) | BSD-2-Clause |
 | `aes` | AES-128/256 core | [secworks/aes](https://github.com/secworks/aes) | BSD-2-Clause |
+| `big_mac` | 256-lane systolic MAC, stress test, estimated above 1M gate equivalents | this repo | none yet |
 
 The third-party RTL is unmodified, with its license and source commit in each folder.
 Clock periods in each `design.sdc` are starting points; tune them for your library.
+
+### Large design test
+
+`big_mac` has not been synthesized, so its gate count is an estimate. Start with a small run by changing `LANES = 256`
+in `big_mac.v` to 4, then scale up. Expect long tool runtimes and high memory use at full size.
+
+The miner and rewrite were timed on a separate, synthetic netlist of 1,000,000 cell instances (2-core machine):
+
+| Step | Time | Peak memory | Note |
+|---|---|---|---|
+| `mine` | 233 s | about 4 GB | `clusters.json` was 749 MB |
+| `rewrite` | 17 s | about 4 GB | 250,000 copies replaced |
+
+Real netlists are less regular and will probably need more memory and time.
 
 ## Step by step
 

@@ -1,0 +1,26 @@
+# Copy to flow.toml. Tool settings (libraries, tech files) live in example/scripts/config.tcl.
+design      = "mac_lanes"
+liberty     = ["/path/to/stdcell_ss.lib"]
+slack_limit = 0.05
+
+[cells]
+max_cells = 5
+keep_all  = false
+nmos = "nch"
+pmos = "pch"
+wn = 0.20
+wp = 0.30
+l  = 0.03
+vdd = 0.75
+spice_include = ".lib '/path/to/models.lib' TT"
+llm_command = ""     # any command: prompt on stdin, SPICE on stdout. Empty = no LLM.
+llm_rounds = 3
+
+[hooks]              # {cell} and {dir} are substituted
+layout = ""          # must create the GDS and pass DRC/LVS, exiting non-zero on failure
+characterize = ""    # must create .lib/.db and NDM views
+
+[views]              # files produced by the hooks
+db  = []
+ndm = []
+gds = []

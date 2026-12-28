@@ -10,3 +10,4 @@ reports/
 *.spef
 !tests/t.lib
 __pycache__/
+flow.toml

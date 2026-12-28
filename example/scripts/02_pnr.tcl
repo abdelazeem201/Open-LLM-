@@ -1,9 +1,13 @@
 # icc2_shell -f scripts/02_pnr.tcl
 source scripts/config.tcl
 file mkdir out reports
+set netlist out/$DESIGN.syn.v
+if {[info exists env(PNR_NETLIST)]} { set netlist $env(PNR_NETLIST) }
+if {[info exists env(EXTRA_NDM)]} { set NDM_LIBS [concat $NDM_LIBS $env(EXTRA_NDM)] }
+if {[info exists env(EXTRA_GDS)]} { set GDS_FILES [concat $GDS_FILES $env(EXTRA_GDS)] }
 file delete -force work/$DESIGN.dlib
 create_lib work/$DESIGN.dlib -technology $TECH_FILE -ref_libs $NDM_LIBS
-read_verilog -top $DESIGN out/$DESIGN.syn.v
+read_verilog -top $DESIGN $netlist
 link_block
 
 read_parasitic_tech -tlup $TLUP_FILE -layermap $TLUP_MAP -name tlu

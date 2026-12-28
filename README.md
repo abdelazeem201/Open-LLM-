@@ -6,9 +6,28 @@ netlist, generates a transistor netlist for each, and swaps the proven ones back
 > **Early stage.** The Python parts are tested on toy netlists. The Synopsys scripts, HSPICE decks and example
 > designs have never been run through the tools. Cell layout and characterization are not included.
 
+## What it does
+
+A synthesis tool can only use the cells in your library. PPAForge looks for groups of gates that appear many times,
+and builds each group as one cell at transistor level.
+
+```mermaid
+flowchart LR
+    subgraph before["Before: library cells, repeated many times"]
+        direction LR
+        a1["gate 1"] --> a2["gate 2"] --> a3["gate 3"]
+    end
+    subgraph after["After: one merged cell"]
+        m["PPAF_00<br/>same logic,<br/>own transistor netlist"]
+    end
+    before -->|"mine, prove, rewrite"| after
+```
+
+The goal is fewer transistors and internal nets. Whether PPA improves is only known after layout and timing.
+
 ## Contents
 
-1. [Flow overview](#flow-overview)
+1. [Flow overview](#flow-overview) (with diagrams)
 2. [Requirements](#requirements)
 3. [Setup](#setup)
 4. [Example designs](#example-designs)
@@ -21,10 +40,20 @@ netlist, generates a transistor netlist for each, and swaps the proven ones back
 
 ## Flow overview
 
-```
-synth → sta_pre → mine → cells → rewrite → lec → layout → characterize
-                                                              ↓
-                             formal_final ← sta_post ← extract ← pnr
+```mermaid
+flowchart TD
+    rtl["RTL + SDC"] --> synth["1 synth<br/>Design Compiler"]
+    synth --> sta["2 sta_pre<br/>PrimeTime"]
+    sta --> mine["3 mine<br/>repeated clusters"]
+    mine --> cells["4 cells<br/>transistor netlist + proof"]
+    llm["LLM (optional)"] -.-> cells
+    cells --> rewrite["5 rewrite<br/>merged netlist"]
+    rewrite --> lec["6 lec<br/>Formality"]
+    lec --> layout["7, 8 layout and characterize<br/>your commands"]
+    layout --> pnr["9 pnr<br/>IC Compiler II"]
+    pnr --> ext["10 extract<br/>StarRC"]
+    ext --> post["11 sta_post<br/>PrimeTime"]
+    post --> final["12 formal_final<br/>Formality"]
 ```
 
 | # | Step | Tool | What it does | Status |

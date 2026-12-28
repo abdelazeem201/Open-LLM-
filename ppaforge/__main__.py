@@ -1,4 +1,4 @@
-"""python3 -m openllm <step> -c flow.toml     (python3 -m openllm list)"""
+"""python3 -m ppaforge <step> -c flow.toml     (python3 -m ppaforge list)"""
 import argparse, json, os, pathlib, subprocess, sys
 try:
     import tomllib

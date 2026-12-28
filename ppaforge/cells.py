@@ -51,7 +51,7 @@ def generate(patterns, lib, outdir, cfg):
         before = sum(cell_count(lib[w]) for w in root_types if w in lib)
         if len(devs) >= before and not cfg.get("keep_all"):
             continue
-        name = "OLLM_%02d" % len(chosen)
+        name = "PPAF_%02d" % len(chosen)
         (outdir / (name + ".sp")).write_text(cmos.to_spice(
             name, inputs, devs, cfg["nmos"], cfg["pmos"], cfg["wn"], cfg["wp"], cfg["l"]))
         (outdir / (name + "_tb.sp")).write_text(deck(name, inputs, tt, cfg))

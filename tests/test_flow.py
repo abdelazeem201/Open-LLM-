@@ -3,7 +3,7 @@ import itertools, json, pathlib, random, subprocess, sys, tempfile, unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from miner.mine_clusters import CONN, INST, norm, read_lib
-from openllm import agent, boolean, cells, cmos, netlist
+from ppaforge import agent, boolean, cells, cmos, netlist
 
 LIB = read_lib([ROOT / "tests" / "t.lib"])
 

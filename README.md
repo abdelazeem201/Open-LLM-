@@ -1,93 +1,94 @@
-# Open-LLM: PPA cluster refinement
+# PPAForge
 
-Find repeated gate clusters worth turning into custom cells, ranked by timing criticality and area.
-Includes an example RTL-to-GDS flow for Synopsys tools.
+**Design-specific merged cells for Synopsys flows.** PPAForge finds gate clusters that repeat in your synthesized
+netlist, generates a transistor netlist for each, and swaps the proven ones back into the design.
 
-## Status
+> **Early stage.** The Python parts are tested on toy netlists. The Synopsys and HSPICE files have never been run.
+> Cell layout and characterization are not included.
 
-- The miner passes its unit tests on toy netlists.
-- **The Synopsys scripts and example RTL have not been run.** Treat them as a starting template.
-- It generates transistor netlists and inserts cells logically. It does not draw layout or characterize.
+## How it works
 
-## Full flow (AION-style, for Synopsys tools)
-
-The architecture follows [AION](https://github.com/esl-epfl/aion_framework) (EPFL), which targets open-source tools.
-This is separate code, and it covers only AION's pattern-driven path.
-
-```bash
-cp flow.example.toml flow.toml                  # and example/scripts/config.tcl, see Setup
-python3 -m openllm synth -c flow.toml           # then each step below, in order
+```
+RTL → synthesis → critical paths → mine clusters → transistor netlist + proof → rewrite netlist → equivalence check
+                                                                                       ↓
+                       final checks ← timing ← extraction ← place and route ← layout + characterization (yours)
 ```
 
-| Step | What it does | State |
+| Step | What it does | Status |
 |---|---|---|
-| `synth`, `sta_pre` | Design Compiler, then PrimeTime critical paths | script, not run |
-| `mine` | rank repeated clusters | tested on toy netlists |
-| `cells` | static CMOS netlist per cluster, switch-level proof, optional LLM shrink, HSPICE deck | proof tested; deck not run |
-| `rewrite` | substitute merged cells | tested on toy netlists |
-| `lec` | Formality: RTL vs merged netlist | script, not run |
-| `layout`, `characterize` | **your commands** (`[hooks]`): layout, DRC/LVS, extraction, Liberty/db/NDM | not provided |
-| `pnr`, `extract`, `sta_post`, `formal_final` | IC Compiler II, StarRC, PrimeTime, Formality | script, not run |
+| `synth` | Design Compiler, flat netlist | not run |
+| `sta_pre` | PrimeTime, critical paths | not run |
+| `mine` | rank repeated clusters by criticality and area | tested |
+| `cells` | static CMOS netlist, switch-level proof, HSPICE deck, optional LLM shrink | proof tested, deck not run |
+| `rewrite` | replace clusters with merged cells | tested |
+| `lec` | Formality, RTL against merged netlist | not run |
+| `layout`, `characterize` | your commands: layout, DRC/LVS, Liberty, db, NDM, GDS | not provided |
+| `pnr`, `extract` | IC Compiler II, StarRC | not run |
+| `sta_post`, `formal_final` | PrimeTime, Formality | not run |
 
-Missing compared with AION: automatic layout drawing, characterization, function-driven library extension,
-and an automatic baseline comparison. Run `python3 -m openllm list` to see the steps. Needs Python 3.11 or newer.
+## Requirements
 
-The LLM is optional. `llm_command` is any command that reads a prompt and prints MOSFET lines;
-its answer is kept only if it passes the proof and uses fewer transistors.
-It receives the cell function and netlist, not your library files.
+- Python 3.11 or newer, no extra packages
+- Design Compiler, PrimeTime, IC Compiler II, StarRC, Formality, and HSPICE for the decks
+- A PDK with text `.lib`, `.db`, NDM, GDS and tech files
+
+## Quick start
+
+```bash
+git clone https://github.com/abdelazeem201/Open-LLM-.git ppaforge-repo
+cd ppaforge-repo
+python3 -m unittest discover tests                        # no EDA tools needed
+
+cp flow.example.toml flow.toml                            # liberty paths, cell models, hooks
+cp example/scripts/config.example.tcl example/scripts/config.tcl   # PDK files
+
+python3 -m ppaforge synth
+python3 -m ppaforge sta_pre
+python3 -m ppaforge mine
+python3 -m ppaforge cells
+```
+
+Check the results in `example/out/` before going on to `rewrite` and `lec`.
+`python3 -m ppaforge list` shows all steps.
+
+## Before place and route
+
+`layout` and `characterize` run the commands you set in `[hooks]`, once per cell. They must produce the files
+listed under `[views]` and exit with an error if DRC or LVS fails.
+
+## Optional LLM
+
+`llm_command` in `flow.toml` can be any command that reads a prompt and prints MOSFET lines.
+A proposal is kept only if it passes the proof and uses fewer transistors.
+The prompt holds the cell function, netlist and model names. Check your foundry NDA before sending these to an outside service.
+
+## Mining your own netlist
+
+```bash
+python3 miner/mine_clusters.py --netlist top.v --lib cells.lib --paths critical_paths.csv --slack-limit 0.05
+```
+
+The netlist must be flat. Source `example/scripts/export_paths.tcl` in PrimeTime to make `critical_paths.csv`.
+
+## Limits
+
+- The proof covers logic only, and only static CMOS. It says nothing about delay, power or noise.
+- Fewer transistors does not guarantee better PPA.
+- The transistor-count baseline is an estimate, not your library's actual cells.
+- Swapped-input versions of a cluster may be listed separately.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `miner/mine_clusters.py` | Cluster miner (Python 3, standard library only) |
-| `example/rtl`, `example/constraints` | Four-lane MAC design and SDC |
-| `example/scripts` | Tool scripts |
-| `tests/` | Unit tests and toy library |
-
-## Flow
-
-| Step | Tool | Command | Output |
-|---|---|---|---|
-| 1 Synthesis | Design Compiler | `make synth` | flat netlist, SDC, SVF |
-| 2 Floorplan, power, place, CTS, route | IC Compiler II | `make pnr` | routed netlist, GDS |
-| 3 Extraction | StarRC | `make extract` | SPEF |
-| 4 Timing | PrimeTime | `make sta` | reports, `critical_paths.csv` |
-| 5 Equivalence | Formality | `make formal` | formal report |
-| 6 Mining | Python | `make mine LIB=/path/cells.lib` | `clusters.csv`, `clusters.json` |
-
-GDS is written in step 2, before signoff. DRC and LVS signoff (IC Validator or Calibre) is **not** included.
-
-## Setup
-
-1. `cd example`
-2. `cp scripts/config.example.tcl scripts/config.tcl`
-3. Edit `config.tcl` for your PDK: libraries, tech files, layers, filler cells.
-4. Adjust the clock period in `constraints/mac_lanes.sdc`.
-5. Run `make all LIB=/path/cells.lib`, or one step at a time and check each log.
-
-## Using the miner on your own design
-
-```bash
-python3 miner/mine_clusters.py --netlist top.v --lib cells.lib \
-  --paths critical_paths.csv --slack-limit 0.05
-```
-
-The netlist must be flat. Create `critical_paths.csv` by sourcing `example/scripts/export_paths.tcl` in PrimeTime.
-
-Options: `--max-gates`, `--max-inputs`, `--min-count`, `--w-crit` (0 = area, 1 = timing), `--top`.
-
-## Reading the results
-
-`count` is the number of non-overlapping copies, `critical_count` the copies with at least two gates on critical paths,
-and `area_each` the current area (not the saving). Swapped-input versions may be listed separately.
-
-## Test
-
-```bash
-python3 -m unittest discover tests
-```
-
-## Note
+| `ppaforge/` | flow driver, cell generation, proof, rewrite, LLM hook |
+| `miner/` | cluster miner |
+| `example/` | four-lane MAC design, SDC and tool scripts |
+| `tests/` | unit tests and toy library |
 
 Do not commit PDK or foundry files.
+
+## Acknowledgment
+
+The architecture follows the pattern-driven path of [AION](https://github.com/esl-epfl/aion_framework) (EPFL).
+PPAForge is separate code and is not affiliated with EPFL or Synopsys.
